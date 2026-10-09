@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Form, Input, Modal, Typography, message } from "antd";
 import { AppstoreOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
 import { httpClient } from "../../shared/api/httpClient";
+import { getApiErrorMessage } from "../../shared/api/apiError";
 
 type Props = { open: boolean; onSuccess: () => void };
 export default function LoginDialog({ open, onSuccess }: Props) {
@@ -14,7 +15,7 @@ export default function LoginDialog({ open, onSuccess }: Props) {
       localStorage.setItem("lab_access_token", data.access);
       localStorage.setItem("lab_refresh_token", data.refresh);
       onSuccess();
-    } catch { messageApi.error("Thông tin đăng nhập chưa chính xác. Vui lòng thử lại."); }
+    } catch (error) { messageApi.error(getApiErrorMessage(error, "Thông tin đăng nhập chưa chính xác. Vui lòng thử lại.")); }
     finally { setLoading(false); }
   };
   return <Modal open={open} closable={false} footer={null} centered width={410} className="login-modal">

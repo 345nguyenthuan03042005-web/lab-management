@@ -6,6 +6,7 @@ import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import dayjs from "dayjs";
 import { httpClient } from "../../shared/api/httpClient";
 import type { ApiPage, Borrowing, CurrentUser } from "../../shared/api/api.types";
+import { getApiErrorMessage } from "../../shared/api/apiError";
 
 const statusColor: Record<string, string> = { PENDING: "gold", APPROVED: "blue", BORROWED: "cyan", RETURNED: "green", OVERDUE: "red", CANCELLED: "default", REJECTED: "volcano" };
 const statusOptions = [{ value: "", label: "Tất cả trạng thái" }, { value: "PENDING", label: "Chờ duyệt" }, { value: "APPROVED", label: "Đã duyệt" }, { value: "BORROWED", label: "Đang mượn" }, { value: "RETURNED", label: "Đã trả" }, { value: "OVERDUE", label: "Quá hạn" }, { value: "CANCELLED", label: "Đã hủy" }];
@@ -20,7 +21,7 @@ export default function BorrowingsPage({ user }: { user: CurrentUser }) {
   if (search.trim()) params.set("search", search.trim());
   if (status) params.set("status", status);
   const list = useQuery({ queryKey: ["borrowings", page, search, status], queryFn: async () => (await httpClient.get<ApiPage<Borrowing>>(`/borrowings/?${params}`)).data, placeholderData: (previous) => previous });
-  const action = useMutation({ mutationFn: ({ id, kind }: { id: number; kind: "approve" | "cancel" }) => httpClient.post(`/borrowings/${id}/${kind}/`), onSuccess: (_, variables) => { messageApi.success(variables.kind === "approve" ? "Đã phê duyệt phiếu mượn." : "Đã hủy phiếu mượn."); void queryClient.invalidateQueries({ queryKey: ["borrowings"] }); void queryClient.invalidateQueries({ queryKey: ["dashboard"] }); }, onError: () => messageApi.error("Thao tác chưa thành công. Vui lòng tải lại dữ liệu.") });
+  const action = useMutation({ mutationFn: ({ id, kind }: { id: number; kind: "approve" | "cancel" }) => httpClient.post(`/borrowings/${id}/${kind}/`), onSuccess: (_, variables) => { messageApi.success(variables.kind === "approve" ? "Đã phê duyệt phiếu mượn." : "Đã hủy phiếu mượn."); void queryClient.invalidateQueries({ queryKey: ["borrowings"] }); void queryClient.invalidateQueries({ queryKey: ["dashboard"] }); }, onError: (error) => messageApi.error(getApiErrorMessage(error, "Thao tác chưa thành công.")) });
   const columns: ColumnsType<Borrowing> = [
     { title: "MÃ PHIẾU", dataIndex: "code", render: (value: string) => <span className="mono-code">{value}</span> },
     ...(user.is_staff ? [{ title: "NGƯỜI MƯỢN", dataIndex: "borrower_username", render: (value: string) => <span className="borrower-name">{value}</span> }] : []),

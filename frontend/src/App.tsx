@@ -2,37 +2,41 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, DatePicker, Form, Input, Modal, Select, message } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
+import { useLocation, useNavigate } from "react-router-dom";
 import MainLayout, { type AppSection } from "./app/layouts/MainLayout";
 import LoginDialog from "./features/auth/LoginDialog";
 import DashboardPage from "./features/dashboard/DashboardPage";
 import BorrowingsPage from "./features/borrowings/BorrowingsPage";
 import EquipmentPage from "./features/equipment/EquipmentPage";
 import { httpClient } from "./shared/api/httpClient";
+import { getApiErrorMessage } from "./shared/api/apiError";
 import type { ApiPage, CurrentUser, Equipment } from "./shared/api/api.types";
 
 type CreateValues = { equipment_id: number; borrow_date: Dayjs; due_date: Dayjs; purpose: string; notes?: string };
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(localStorage.getItem("lab_access_token")));
-  const [section, setSection] = useState<AppSection>("dashboard");
   const [createOpen, setCreateOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const section: AppSection = location.pathname === "/borrowings" ? "borrowings" : location.pathname === "/equipment" ? "equipment" : "dashboard";
   const [form] = Form.useForm<CreateValues>();
   const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
   const user = useQuery({ queryKey: ["current-user"], enabled: authenticated, retry: false, queryFn: async () => (await httpClient.get<CurrentUser>("/auth/me/")).data });
   const equipment = useQuery({ queryKey: ["equipment", "available"], enabled: authenticated && createOpen, queryFn: async () => (await httpClient.get<ApiPage<Equipment>>("/equipment/?status=AVAILABLE&page_size=100")).data });
-  const createBorrowing = useMutation({ mutationFn: (values: CreateValues) => httpClient.post("/borrowings/", { ...values, borrow_date: values.borrow_date.format("YYYY-MM-DD"), due_date: values.due_date.format("YYYY-MM-DD") }), onSuccess: () => { setCreateOpen(false); form.resetFields(); void queryClient.invalidateQueries({ queryKey: ["borrowings"] }); void queryClient.invalidateQueries({ queryKey: ["dashboard"] }); void queryClient.invalidateQueries({ queryKey: ["equipment"] }); messageApi.success("Yêu cầu mượn đã được gửi."); }, onError: () => messageApi.error("Không thể gửi yêu cầu. Kiểm tra thiết bị và thời hạn mượn.") });
+  const createBorrowing = useMutation({ mutationFn: (values: CreateValues) => httpClient.post("/borrowings/", { ...values, borrow_date: values.borrow_date.format("YYYY-MM-DD"), due_date: values.due_date.format("YYYY-MM-DD") }), onSuccess: () => { setCreateOpen(false); form.resetFields(); void queryClient.invalidateQueries({ queryKey: ["borrowings"] }); void queryClient.invalidateQueries({ queryKey: ["dashboard"] }); void queryClient.invalidateQueries({ queryKey: ["equipment"] }); messageApi.success("Yêu cầu mượn đã được gửi."); }, onError: (error) => messageApi.error(getApiErrorMessage(error, "Không thể gửi yêu cầu mượn.")) });
   const logout = () => { localStorage.removeItem("lab_access_token"); localStorage.removeItem("lab_refresh_token"); queryClient.clear(); setAuthenticated(false); };
   useEffect(() => { if (user.isError) logout(); }, [user.isError]);
 
-  if (!authenticated) return <><LoginDialog open onSuccess={() => { setAuthenticated(true); void queryClient.invalidateQueries({ queryKey: ["current-user"] }); }}/>{contextHolder}</>;
+  if (!authenticated) return <><LoginDialog open onSuccess={() => { setAuthenticated(true); const target = (location.state as { from?: string } | null)?.from; if (target) navigate(target, { replace: true }); void queryClient.invalidateQueries({ queryKey: ["current-user"] }); }}/>{contextHolder}</>;
   if (user.isError) return <LoginDialog open onSuccess={() => setAuthenticated(true)}/>;
   if (!user.data) return <div className="session-loading"><div className="session-spinner"/><span>Đang kết nối không gian Lab...</span></div>;
 
   return <>
     {contextHolder}
-    <MainLayout user={user.data} section={section} onNavigate={setSection} onLogout={logout} onCreate={() => setCreateOpen(true)}>
-      {section === "dashboard" && <DashboardPage onViewAll={() => setSection("borrowings")}/>}
+    <MainLayout user={user.data} section={section} onNavigate={(next) => navigate(next === "dashboard" ? "/" : `/${next}`)} onLogout={logout} onCreate={() => setCreateOpen(true)}>
+      {section === "dashboard" && <DashboardPage onViewAll={() => navigate("/borrowings")}/>}
       {section === "borrowings" && <BorrowingsPage user={user.data}/>}
       {section === "equipment" && <EquipmentPage/>}
     </MainLayout>
