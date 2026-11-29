@@ -1,12 +1,11 @@
-import dj_database_url
-
 from .production import *
 
 
-database_url = os.getenv("DATABASE_URL", "").strip()
-if not database_url:
-    raise RuntimeError("Set DATABASE_URL in the Render API service's Environment settings.")
-DATABASES = {"default": dj_database_url.parse(database_url, conn_max_age=60, conn_health_checks=True)}
+if DB_ENGINE == "mssql":
+    required_sql_settings = ("MSSQL_HOST", "MSSQL_USER", "MSSQL_PASSWORD")
+    missing_sql_settings = [name for name in required_sql_settings if not os.getenv(name, "").strip()]
+    if missing_sql_settings:
+        raise RuntimeError(f"Set these SQL Server variables in Render Environment: {', '.join(missing_sql_settings)}.")
 
 if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS = [*ALLOWED_HOSTS, os.environ["RENDER_EXTERNAL_HOSTNAME"]]

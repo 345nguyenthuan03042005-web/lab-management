@@ -2,26 +2,30 @@
 services:
   - type: web
     name: labspace-345nt-api
-    runtime: python
-    # Match the existing Postgres instance's region when using its internal URL.
+    runtime: docker
     region: singapore
     plan: free
     rootDir: backend
-    # The temporary database URL applies only to collectstatic. Startup uses the service's DATABASE_URL.
-    buildCommand: >-
-      pip install -r requirements/render.txt &&
-      DATABASE_URL=sqlite:///:memory: python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate --noinput && python manage.py provision_render_admin && exec gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
     healthCheckPath: /healthz/
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.12"
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.render
       - key: DJANGO_SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL
+      - key: DB_ENGINE
+        value: mssql
+      - key: MSSQL_HOST
         sync: false
+      - key: MSSQL_USER
+        sync: false
+      - key: MSSQL_PASSWORD
+        sync: false
+      - key: MSSQL_DRIVER
+        value: ODBC Driver 18 for SQL Server
+      - key: MSSQL_EXTRA_PARAMS
+        value: Encrypt=yes;TrustServerCertificate=no
       - key: FRONTEND_URL
         value: https://labspace-345nt-web.onrender.com
       - key: EMAIL_HOST

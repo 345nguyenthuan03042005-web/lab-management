@@ -1,0 +1,9 @@
+.env
+.env.*
+*.sqlite3
+.venv*
+__pycache__
+*.pyc
+media
+staticfiles
+migration_review_stage4a

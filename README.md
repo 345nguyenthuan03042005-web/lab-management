@@ -6,7 +6,7 @@
 
 - Frontend: React, TypeScript, Vite, Ant Design, TanStack Query.
 - Backend: Django REST Framework, JWT, django-filter.
-- Database: MySQL 8.4 (mặc định), SQL Server hoặc SQLite khi chạy local. Bản triển khai Render dùng PostgreSQL.
+- Database: MySQL 8.4 (mặc định), SQL Server hoặc SQLite khi chạy local. Bản triển khai Render dùng SQL Server.
 
 ## Chạy local
 
@@ -16,13 +16,13 @@
 
 ## Triển khai trên Render
 
-1. Chuẩn bị URL PostgreSQL cho LabSpace. Nếu PostgreSQL trên Render đang phục vụ ứng dụng khác, dùng **PSQL Command** trong Dashboard để kết nối rồi chạy `CREATE DATABASE labspace;`. Lấy **Internal Database URL** và đổi tên database ở phần cuối URL thành `labspace` sau khi tạo. URL nội bộ yêu cầu API và PostgreSQL cùng vùng. API trong [render.yaml](render.yaml) mặc định ở Singapore. Chỉnh `region` trước khi tạo API nếu PostgreSQL ở vùng khác. [Kết nối và tạo thêm database trong Render Postgres](https://render.com/docs/postgresql-creating-connecting)
-2. Trong Render Dashboard, chọn **New → Blueprint**, chọn kho `lab-management` và nhánh `main`. Blueprint tạo web tĩnh React và API Django. Điền URL PostgreSQL vào `DATABASE_URL` trên Render. Nếu cập nhật Blueprint đã có, thêm biến tại **labspace-345nt-api → Environment** vì Render chỉ hiện biểu mẫu nhập biến bí mật khi tạo Blueprint lần đầu. Django tự chạy migration khi khởi động. [Hướng dẫn Render Blueprints](https://render.com/docs/blueprint-spec#prompting-for-secret-values)
+1. Chuẩn bị một database SQL Server mà Render có thể kết nối qua mạng, có chứng chỉ TLS hợp lệ và tài khoản SQL Server được phép chạy migration. API trên Render cần địa chỉ máy chủ và cổng TCP. Tên máy cục bộ `LAPTOP-Q037SE6V\SQLEXPRESS` và Windows Authentication được dùng cho bản chạy trên laptop. [Mạng outbound của Render](https://render.com/docs/outbound-ip-addresses) · [Microsoft ODBC Driver](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server)
+2. Chọn **New → Blueprint** và nhánh `main`, hoặc bấm **Manual sync** nếu Blueprint đã có. [render.yaml](render.yaml) cấu hình web tĩnh React và API Django chạy Docker với Microsoft ODBC Driver 18. Trong **labspace-345nt-api → Environment**, điền `MSSQL_HOST`, `MSSQL_USER` và `MSSQL_PASSWORD`. Mặc định dùng cổng `1433` và database `lab_management`. Đặt `MSSQL_PORT` hoặc `MSSQL_DATABASE` nếu máy chủ dùng giá trị khác. Django tự chạy migration khi khởi động. [Hướng dẫn Render Blueprints](https://render.com/docs/blueprint-spec#prompting-for-secret-values)
 3. Điền `LABSPACE_ADMIN_USERNAME`, `LABSPACE_ADMIN_EMAIL` và `LABSPACE_ADMIN_PASSWORD` trong môi trường Render để tạo admin đầu tiên. Sau khi đăng nhập thành công, có thể xóa cả ba biến này khỏi môi trường backend. Nếu triển khai lại với cùng tên tài khoản, lệnh giữ nguyên mật khẩu đã lưu trong database.
 4. Để gửi OTP, điền `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` và `DEFAULT_FROM_EMAIL` bằng thông tin SMTP từ Brevo và địa chỉ gửi đã xác minh. Blueprint dùng cổng `2525` vì web service Render gói Free chặn các cổng SMTP `25`, `465` và `587`. [Giới hạn gói Free](https://render.com/docs/free) · [Cổng SMTP Brevo](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525)
 5. Sau khi triển khai, mở URL frontend trong Dashboard. Nếu URL frontend khác giá trị `FRONTEND_URL` trong Blueprint, cập nhật giá trị này cho backend để cấu hình CORS đúng địa chỉ. Django Admin nằm ở `/admin/` trên URL backend.
 
-PostgreSQL gói Free hết hạn sau 30 ngày. Dữ liệu từ SQL Server trên máy cần được chuyển riêng nếu muốn dùng trên Render. [Giới hạn PostgreSQL Free](https://render.com/docs/free#free-postgres)
+Dữ liệu của bản trên laptop nằm trong SQL Server Express. Để dùng dữ liệu đó với API trên Render, chuyển dữ liệu sang SQL Server đã cấu hình cho Render.
 
 ## Nghiệp vụ hiện có
 
