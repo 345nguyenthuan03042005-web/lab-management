@@ -24,8 +24,6 @@ services:
         sync: false
       - key: MSSQL_DRIVER
         value: ODBC Driver 18 for SQL Server
-      - key: MSSQL_EXTRA_PARAMS
-        value: Encrypt=yes;TrustServerCertificate=no
       - key: FRONTEND_URL
         value: https://labspace-345nt-web.onrender.com
       - key: EMAIL_HOST

@@ -24,6 +24,8 @@
 
 Dữ liệu của bản trên laptop nằm trong SQL Server Express. Để dùng dữ liệu đó với API trên Render, chuyển dữ liệu sang SQL Server đã cấu hình cho Render.
 
+Nếu log báo `certificate verify failed: subject name does not match host name`, kiểm tra `MSSQL_HOST` với địa chỉ kết nối của nhà cung cấp. Nếu nhà cung cấp dùng một bí danh để kết nối, hãy yêu cầu họ xác nhận tên DNS trên chứng chỉ TLS rồi đặt `MSSQL_EXTRA_PARAMS` trong **Environment** thành `Encrypt=yes;TrustServerCertificate=no;HostNameInCertificate=TEN-DNS-DA-XAC-NHAN`. Thiết lập này giữ mã hóa và xác minh máy chủ. [Tài liệu Microsoft ODBC](https://learn.microsoft.com/en-us/sql/connect/odbc/major-version-differences)
+
 ## Nghiệp vụ hiện có
 
 - Tài khoản: đăng ký xác minh OTP, đăng nhập, đặt lại mật khẩu và cập nhật hồ sơ.
