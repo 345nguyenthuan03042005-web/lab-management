@@ -27,7 +27,7 @@ def execute(
             "Bạn không có quyền hủy phiếu mượn này."
         )
 
-    ensure_can_cancel(borrowing.status)
+    ensure_can_cancel(borrowing.status, requester_is_staff=is_staff)
 
     borrowing.status = Borrowing.Status.CANCELLED
     repository.save(

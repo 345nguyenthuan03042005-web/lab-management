@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv_stage3a/
 venv/
 .pytest_cache/
 .ruff_cache/
@@ -41,6 +42,7 @@ logs/
 # Test artifacts
 playwright-report/
 test-results/
+backend/migration_review_stage4a/
 
 # Local certificates and keys
 *.pem

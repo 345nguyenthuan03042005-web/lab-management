@@ -1,20 +1,17 @@
 
 from apps.borrowings.domain.exceptions import BorrowingNotFoundError
-from apps.borrowings.domain.policies import ensure_can_view
 from apps.borrowings.infrastructure.repositories import BorrowingRepository
+from apps.identity.rbac import has_lab_permission
 
 
 def execute(borrowing_id: int, user):
     repository = BorrowingRepository()
-    borrowing = repository.get_by_id(borrowing_id)
+    queryset = repository.get_queryset()
+    if not has_lab_permission(user, "borrowings.view_all"):
+        queryset = queryset.filter(borrower_id=user.pk)
+    borrowing = queryset.filter(pk=borrowing_id).first()
 
     if borrowing is None:
         raise BorrowingNotFoundError("Không tìm thấy phiếu mượn.")
-
-    ensure_can_view(
-        borrower_id=borrowing.borrower_id,
-        current_user_id=user.pk,
-        is_staff=user.is_staff or user.is_superuser,
-    )
 
     return borrowing

@@ -21,3 +21,7 @@ class PermissionDeniedError(BorrowingDomainError):
 
 class InvalidBorrowingDateError(BorrowingDomainError):
     pass
+
+
+class LostEquipmentNotReturnableError(BorrowingDomainError):
+    pass

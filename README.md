@@ -1,32 +1,37 @@
-# LabSpace — quản lý phòng thí nghiệm
+# LabSpace — Quản lý phòng thí nghiệm
 
-Ứng dụng quản lý thiết bị nghiên cứu và yêu cầu mượn thiết bị.
+Ứng dụng hỗ trợ quản lý người dùng, thiết bị nghiên cứu, mượn–trả thiết bị, lịch bảo trì/hiệu chuẩn và đăng ký sử dụng phòng Lab.
 
 ## Công nghệ
 
-- Frontend: React 19, TypeScript, Vite, Ant Design, TanStack Query.
+- Frontend: React, TypeScript, Vite, Ant Design, TanStack Query.
 - Backend: Django REST Framework, JWT, django-filter.
-- Database: MySQL 8 mặc định cho local và Docker; SQLite tùy chọn khi phát triển.
+- Database: MySQL 8.4 (mặc định), SQL Server hoặc SQLite.
 
 ## Chạy local
 
-1. Cài và khởi động MySQL 8, tạo database `lab_management` và user `lab_app` có quyền truy cập database đó.
-2. Sao chép `backend/.env.example` thành `backend/.env`, điền mật khẩu vào `DB_PASSWORD`.
-3. Trong `backend`, chạy `pip install -r requirements.txt`, `python manage.py migrate --run-syncdb`, `python manage.py createsuperuser`, rồi `python manage.py runserver 127.0.0.1:8000`.
-4. Trong terminal khác, vào `frontend`, chạy `npm install` rồi `npm run dev`.
-5. Mở `http://localhost:5173`. API mặc định ở `http://127.0.0.1:8000/api/v1`.
+1. Sao chép `backend/.env.example` thành `backend/.env`, rồi chọn database và chạy backend theo [hướng dẫn backend](backend/README.md).
+2. Trong terminal khác, vào `frontend`, chạy `npm install` và `npm run dev`.
+3. Mở `http://localhost:5173`. Dùng `/admin/` để khai báo phòng Lab, danh mục và thiết bị.
 
-Đăng nhập bằng tài khoản Django. Tạo phòng Lab, danh mục và thiết bị trong `/admin/` trước khi gửi yêu cầu mượn. Đặt `DB_ENGINE=sqlite` trong `backend/.env` nếu cần chạy SQLite.
+## Nghiệp vụ hiện có
 
-## Chạy Docker
+- Tài khoản: đăng ký xác minh OTP, đăng nhập, đặt lại mật khẩu và cập nhật hồ sơ.
+- Thiết bị: tra cứu, lọc trạng thái và quét/in mã QR.
+- Excel: quản lý tải mẫu, nhập danh sách thiết bị theo mẫu và xuất toàn bộ danh mục; tài khoản quản lý mới được dùng.
+- Mượn–trả: gửi yêu cầu, duyệt, bàn giao, nhận trả và ghi nhận thiết bị hỏng.
+- Bảo trì/hiệu chuẩn: quản lý tạo lịch; nhân viên cập nhật bắt đầu/kết quả. Bắt đầu công việc chuyển thiết bị sang `MAINTENANCE`; hoàn tất chuyển về `AVAILABLE`.
+- Đặt phòng: thành viên gửi hoặc hủy yêu cầu đang chờ; quản lý duyệt/từ chối. API kiểm tra sức chứa và xung đột thời gian.
 
-Sao chép `.env.example` thành `.env`, thay mật khẩu và `DJANGO_SECRET_KEY`, sau đó chạy `docker compose -f infrastructure/compose.yaml up --build`. Mở `http://localhost:8080`.
+## API chính
 
-## API
-
-- `POST /api/v1/auth/token/`, `POST /api/v1/auth/token/refresh/`, `GET /api/v1/auth/me/`
-- `GET /api/v1/dashboard/`
-- `GET /api/v1/equipment/`
-- `GET|POST /api/v1/borrowings/`, `GET /api/v1/borrowings/{id}/`
-- `POST /api/v1/borrowings/{id}/approve/` và `/cancel/`
+- `POST /api/v1/auth/token/`, `/api/v1/auth/token/refresh/`, `GET|PATCH /api/v1/auth/me/`
+- `GET /api/v1/dashboard/`, `GET /api/v1/equipment/`
+- `GET|POST /api/v1/equipment/maintenance/`; thao tác `start/` và `complete/` theo ID
+- `GET /api/v1/labs/`, `GET|POST /api/v1/labs/bookings/`; thao tác `approve/` và `reject/` theo ID
+- `/api/v1/borrowings/` cùng các thao tác `approve/`, `checkout/`, `return/`, `cancel/`
 - Swagger UI: `/api/docs/`
+
+## Kiểm tra
+
+Trong `backend`, chạy `python manage.py check`. Trong `frontend`, chạy `npm run lint` và `npm run build`.

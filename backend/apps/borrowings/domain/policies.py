@@ -1,6 +1,6 @@
 from .exceptions import InvalidBorrowingDateError, InvalidBorrowingStateError, PermissionDeniedError
 
-ACTIVE_STATUSES = ("PENDING", "APPROVED", "BORROWED", "OVERDUE")
+ACTIVE_STATUSES = ("PENDING", "APPROVED", "BORROWED", "PARTIALLY_RETURNED", "OVERDUE")
 
 
 def validate_borrowing_dates(borrow_date, due_date):
@@ -14,6 +14,8 @@ def ensure_can_approve(status: str) -> None:
 
 
 def ensure_can_cancel(status: str, requester_is_staff: bool = False) -> None:
+    if status == "APPROVED" and not requester_is_staff:
+        raise PermissionDeniedError("Phiếu đã duyệt chỉ có thể được hủy bởi người có quyền quản lý phiếu.")
     if status not in {"PENDING", "APPROVED"}:
         raise InvalidBorrowingStateError("Chỉ phiếu đang chờ duyệt hoặc đã duyệt mới được hủy.")
 

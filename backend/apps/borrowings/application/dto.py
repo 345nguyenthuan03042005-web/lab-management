@@ -4,9 +4,15 @@ from datetime import date
 
 
 @dataclass(frozen=True)
+class CreateBorrowingItemDTO:
+    equipment_id: int
+    notes: str = ""
+
+
+@dataclass(frozen=True)
 class CreateBorrowingDTO:
     borrower_id: int
-    equipment_id: int
+    items: tuple[CreateBorrowingItemDTO, ...]
     borrow_date: date
     due_date: date
     purpose: str
