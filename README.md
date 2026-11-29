@@ -6,7 +6,7 @@
 
 - Frontend: React, TypeScript, Vite, Ant Design, TanStack Query.
 - Backend: Django REST Framework, JWT, django-filter.
-- Database: MySQL 8.4 (mặc định), SQL Server hoặc SQLite.
+- Database: MySQL 8.4 (mặc định), SQL Server hoặc SQLite khi chạy local. Bản triển khai Render dùng PostgreSQL.
 
 ## Chạy local
 
@@ -14,9 +14,19 @@
 2. Trong terminal khác, vào `frontend`, chạy `npm install` và `npm run dev`.
 3. Mở `http://localhost:5173`. Dùng `/admin/` để khai báo phòng Lab, danh mục và thiết bị.
 
+## Triển khai trên Render
+
+1. Trong Render Dashboard, chọn **New → Blueprint**, chọn kho `lab-management` và nhánh `main`. File [render.yaml](render.yaml) khai báo web tĩnh React, API Django và cơ sở dữ liệu PostgreSQL mới. Django tự chạy migration khi khởi động. [Hướng dẫn Render Blueprints](https://render.com/docs/infrastructure-as-code)
+2. Điền `LABSPACE_ADMIN_USERNAME`, `LABSPACE_ADMIN_EMAIL` và `LABSPACE_ADMIN_PASSWORD` trong môi trường Render để tạo admin đầu tiên. Sau khi đăng nhập thành công, có thể xóa cả ba biến này khỏi môi trường backend. Nếu triển khai lại với cùng tên tài khoản, lệnh giữ nguyên mật khẩu đã lưu trong database.
+3. Để gửi OTP, điền `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` và `DEFAULT_FROM_EMAIL` bằng thông tin SMTP từ Brevo và địa chỉ gửi đã xác minh. Blueprint dùng cổng `2525` vì web service Render gói Free chặn các cổng SMTP `25`, `465` và `587`. [Giới hạn gói Free](https://render.com/docs/free) · [Cổng SMTP Brevo](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525)
+4. Sau khi triển khai, mở URL frontend trong Dashboard. Nếu URL frontend khác giá trị `FRONTEND_URL` trong Blueprint, cập nhật giá trị này cho backend để cấu hình CORS đúng địa chỉ. Django Admin nằm ở `/admin/` trên URL backend.
+
+PostgreSQL gói Free hết hạn sau 30 ngày. Dữ liệu từ SQL Server trên máy cần được chuyển riêng nếu muốn dùng trên Render. [Giới hạn PostgreSQL Free](https://render.com/docs/free#free-postgres)
+
 ## Nghiệp vụ hiện có
 
 - Tài khoản: đăng ký xác minh OTP, đăng nhập, đặt lại mật khẩu và cập nhật hồ sơ.
+- Quản lý tài khoản: xem hồ sơ, lọc theo trạng thái và gán vai trò có sẵn theo quyền quản trị.
 - Thiết bị: tra cứu, lọc trạng thái và quét/in mã QR.
 - Excel: quản lý tải mẫu, nhập danh sách thiết bị theo mẫu và xuất toàn bộ danh mục; tài khoản quản lý mới được dùng.
 - Mượn–trả: gửi yêu cầu, duyệt, bàn giao, nhận trả và ghi nhận thiết bị hỏng.

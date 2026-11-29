@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: labspace-345nt-api
+    runtime: python
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements/render.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && python manage.py provision_render_admin && exec gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.render
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: labspace-345nt-db
+          property: connectionString
+      - key: FRONTEND_URL
+        value: https://labspace-345nt-web.onrender.com
+      - key: EMAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: EMAIL_PORT
+        value: "2525"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: LABSPACE_ADMIN_USERNAME
+        sync: false
+      - key: LABSPACE_ADMIN_PASSWORD
+        sync: false
+      - key: LABSPACE_ADMIN_EMAIL
+        sync: false
+
+  - type: web
+    name: labspace-345nt-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: test -n "$LABSPACE_API_URL" && npm ci && VITE_API_BASE_URL="${LABSPACE_API_URL%/}/api/v1" npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"
+      - key: LABSPACE_API_URL
+        fromService:
+          type: web
+          name: labspace-345nt-api
+          envVarKey: RENDER_EXTERNAL_URL
+
+databases:
+  - name: labspace-345nt-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    ipAllowList: []

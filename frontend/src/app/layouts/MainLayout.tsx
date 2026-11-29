@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Avatar, Button, Layout, Menu, Tooltip, Typography } from "antd";
-import { AppstoreOutlined, CalendarOutlined, ExperimentOutlined, LaptopOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, PlusOutlined, SafetyCertificateOutlined, SwapOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, CalendarOutlined, ExperimentOutlined, LaptopOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, PlusOutlined, SafetyCertificateOutlined, SwapOutlined, TeamOutlined } from "@ant-design/icons";
 import type { ReactNode } from "react";
 import type { CurrentUser } from "../../shared/api/api.types";
 
-export type AppSection = "dashboard" | "borrowings" | "equipment" | "maintenance" | "lab-bookings";
+export type AppSection = "dashboard" | "borrowings" | "equipment" | "maintenance" | "lab-bookings" | "accounts";
 const navItems = [
   { key: "dashboard", permission: ["dashboard.view_own", "dashboard.view_all"], icon: <AppstoreOutlined />, label: "Tổng quan" },
   { key: "borrowings", permission: ["borrowings.view_own", "borrowings.view_all"], icon: <SwapOutlined />, label: "Phiếu mượn" },
   { key: "equipment", permission: ["equipment.view"], icon: <LaptopOutlined />, label: "Thiết bị" },
   { key: "maintenance", permission: ["maintenance.view"], icon: <SafetyCertificateOutlined />, label: "Bảo trì & hiệu chuẩn", compactLabel: "Bảo trì" },
   { key: "lab-bookings", permission: ["lab_bookings.view_own", "lab_bookings.view_all"], icon: <CalendarOutlined />, label: "Lịch phòng Lab", compactLabel: "Lịch Lab" },
+  { key: "accounts", permission: ["identity.users.view"], icon: <TeamOutlined />, label: "Quản lý tài khoản", compactLabel: "Tài khoản" },
 ];
 type Props = { user: CurrentUser; section: AppSection; onNavigate: (section: AppSection) => void; onLogout: () => void; onCreate: () => void; onProfile: () => void; children: ReactNode };
 

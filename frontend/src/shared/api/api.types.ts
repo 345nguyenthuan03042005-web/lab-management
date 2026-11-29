@@ -1,5 +1,5 @@
 export type ApiPage<T> = { count: number; next: string | null; previous: string | null; results: T[] };
-export type CurrentUser = { id: number; username: string; full_name: string; email: string; is_staff: boolean; profile: { full_name: string; user_code: string | null; user_type: string } | null; permissions: string[] };
+export type CurrentUser = { id: number; username: string; full_name: string; email: string; is_staff: boolean; is_superuser: boolean; profile: { full_name: string; user_code: string | null; user_type: string } | null; permissions: string[] };
 export type Equipment = { id: number; code: string; name: string; status: string; lab_name: string; category_name: string };
 export type BorrowingItem = {
   id: number; equipment: number; equipment_name: string; equipment_code: string;

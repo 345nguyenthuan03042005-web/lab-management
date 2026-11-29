@@ -13,8 +13,48 @@ def change_composite_foreign_key(schema_editor, operation, *, reverse):
     with transaction.atomic(using=connection.alias), connection.cursor() as cursor:
         if connection.vendor == "sqlite":
             _rebuild_sqlite_table(schema_editor, cursor, operation.table, constraint, reverse)
+        elif connection.vendor == "postgresql":
+            _change_postgresql_constraint(schema_editor, cursor, operation, constraint, reverse)
         else:
             _change_sql_server_constraint(schema_editor, cursor, operation, constraint, reverse)
+
+
+def _change_postgresql_constraint(schema_editor, cursor, operation, constraint, reverse):
+    quote = schema_editor.quote_name
+    table = quote(operation.table)
+    cursor.execute(
+        """
+        SELECT source_column.attname, target_column.attname
+        FROM pg_catalog.pg_constraint AS fk
+        CROSS JOIN LATERAL generate_subscripts(fk.conkey, 1) AS positions(pos)
+        JOIN pg_catalog.pg_attribute AS source_column ON
+            source_column.attrelid = fk.conrelid AND source_column.attnum = fk.conkey[positions.pos]
+        JOIN pg_catalog.pg_attribute AS target_column ON
+            target_column.attrelid = fk.confrelid AND target_column.attnum = fk.confkey[positions.pos]
+        WHERE fk.conrelid = to_regclass(%s) AND fk.conname = %s
+          AND fk.contype = 'f' AND fk.confrelid = to_regclass(%s)
+          AND fk.convalidated AND NOT fk.condeferrable
+          AND fk.confupdtype = 'a' AND fk.confdeltype = 'a' AND fk.confmatchtype = 's'
+        ORDER BY positions.pos
+        """,
+        (operation.table, operation.name, operation.referenced_table),
+    )
+    actual = cursor.fetchall()
+    if actual:
+        if actual != list(zip(operation.columns, operation.referenced_columns)):
+            raise RuntimeError(f"Foreign key {operation.name!r} has an unexpected definition.")
+        if reverse:
+            schema_editor.execute(f"ALTER TABLE {table} DROP CONSTRAINT {quote(operation.name)}")
+        return
+
+    cursor.execute(
+        "SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = to_regclass(%s) AND conname = %s",
+        (operation.table, operation.name),
+    )
+    if cursor.fetchone():
+        raise RuntimeError(f"Foreign key {operation.name!r} has an unexpected definition.")
+    if not reverse:
+        schema_editor.execute(f"ALTER TABLE {table} ADD {constraint}")
 
 
 def _change_sql_server_constraint(schema_editor, cursor, operation, constraint, reverse):

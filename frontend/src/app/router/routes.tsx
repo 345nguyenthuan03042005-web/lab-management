@@ -13,6 +13,7 @@ export default function AppRoutes() {
     <Route path="/equipment" element={<AuthGuard><App /></AuthGuard>} />
     <Route path="/maintenance" element={<AuthGuard><App /></AuthGuard>} />
     <Route path="/lab-bookings" element={<AuthGuard><App /></AuthGuard>} />
+    <Route path="/accounts" element={<AuthGuard><App /></AuthGuard>} />
     <Route path="*" element={<ErrorLayout />} />
   </Routes>;
 }

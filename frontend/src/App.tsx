@@ -16,6 +16,15 @@ const BorrowingsPage = lazy(() => import("./features/borrowings/BorrowingsPage")
 const EquipmentPage = lazy(() => import("./features/equipment/EquipmentPage"));
 const MaintenancePage = lazy(() => import("./features/equipment/MaintenancePage"));
 const LabBookingsPage = lazy(() => import("./features/laboratories/LabBookingsPage"));
+const AccountsPage = lazy(() => import("./features/identity/AccountsPage"));
+
+const sections: Partial<Record<string, AppSection>> = {
+  "/borrowings": "borrowings",
+  "/equipment": "equipment",
+  "/maintenance": "maintenance",
+  "/lab-bookings": "lab-bookings",
+  "/accounts": "accounts",
+};
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(localStorage.getItem("lab_access_token")));
@@ -23,7 +32,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const section: AppSection = location.pathname === "/borrowings" ? "borrowings" : location.pathname === "/equipment" ? "equipment" : location.pathname === "/maintenance" ? "maintenance" : location.pathname === "/lab-bookings" ? "lab-bookings" : "dashboard";
+  const section = sections[location.pathname] ?? "dashboard";
   const [form] = Form.useForm<CreateValues>();
   const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
@@ -44,6 +53,7 @@ export default function App() {
     equipment: can("equipment.view"),
     maintenance: can("maintenance.view"),
     "lab-bookings": can("lab_bookings.view_own") || can("lab_bookings.view_all"),
+    accounts: can("identity.users.view"),
   };
   const visibleSection = canViewSection[section] ? section : "dashboard";
 
@@ -56,6 +66,7 @@ export default function App() {
         {visibleSection === "equipment" && <EquipmentPage permissions={user.data.permissions}/>}
         {visibleSection === "maintenance" && <MaintenancePage permissions={user.data.permissions}/>}
         {visibleSection === "lab-bookings" && <LabBookingsPage permissions={user.data.permissions}/>}
+        {visibleSection === "accounts" && <AccountsPage user={user.data}/>}
       </Suspense>
     </MainLayout>
     {profileOpen && <ProfileDialog user={user.data} onClose={() => setProfileOpen(false)} />}

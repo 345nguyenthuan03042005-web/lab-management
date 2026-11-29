@@ -3,15 +3,17 @@ from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
+from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import BasePermission
 
 from .models import OneTimeCode
 from .otp import consume_code, issue_code
 from .serializers import (
+    AdminAccountSerializer,
+    AssignableRoleSerializer,
     EmailChangeRequestSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
@@ -91,6 +93,7 @@ class CurrentUserView(APIView):
             "full_name": user.get_full_name() or user.get_username(),
             "email": user.email,
             "is_staff": user.is_staff or user.is_superuser,
+            "is_superuser": user.is_superuser,
             "profile": ({"full_name": profile.full_name, "user_code": profile.user_code, "user_type": profile.user_type} if profile else None),
             "permissions": permissions,
         }
@@ -169,31 +172,33 @@ class UserReadPermission(BasePermission):
         return HasLabPermission().has_permission(request, view)
 
 
-class AdminUserListView(APIView):
+class AdminUserListView(ListAPIView):
     permission_classes = (IsAuthenticated, UserReadPermission)
+    serializer_class = AdminAccountSerializer
+    queryset = User.objects.select_related("lab_profile__role").order_by("pk")
+    search_fields = ("username", "email", "first_name", "last_name", "lab_profile__full_name")
+    filterset_fields = ("is_active",)
 
-    def get(self, request):
-        users = User.objects.order_by("pk").values("id", "username", "email", "is_active", "is_staff", "is_superuser")[:500]
-        return Response({"results": list(users)})
+    def list(self, request, *args, **kwargs):
+        if "page" in request.query_params:
+            return super().list(request, *args, **kwargs)
+        users = self.filter_queryset(self.get_queryset())[:500]
+        return Response({"results": self.get_serializer(users, many=True).data})
 
 
-class AdminUserDetailView(APIView):
+class AdminUserDetailView(RetrieveAPIView):
     permission_classes = (IsAuthenticated, UserReadPermission)
-
-    def get(self, request, user_id):
-        target = User.objects.filter(pk=user_id).values("id", "username", "email", "is_active", "is_staff", "is_superuser").first()
-        if not target:
-            raise NotFound("User not found.")
-        profile = UserProfile.objects.select_related("role").filter(user_id=user_id).first()
-        target["profile"] = ({"role_id": profile.role_id, "role_name": profile.role.name, "full_name": profile.full_name} if profile else None)
-        return Response(target)
+    serializer_class = AdminAccountSerializer
+    queryset = User.objects.select_related("lab_profile__role")
+    lookup_url_kwarg = "user_id"
 
 
 class RoleListView(APIView):
     permission_classes = (IsAuthenticated, RoleAssignmentPermission)
 
     def get(self, request):
-        return Response({"results": list(Role.objects.filter(is_active=True).values("id", "name").order_by("name"))})
+        roles = Role.objects.filter(is_active=True).prefetch_related("permissions").order_by("name")
+        return Response({"results": AssignableRoleSerializer(roles, many=True).data})
 
 
 class AssignRoleView(APIView):

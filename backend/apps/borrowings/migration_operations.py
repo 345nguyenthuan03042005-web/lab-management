@@ -535,7 +535,7 @@ class AddCompositeForeignKey(Operation):
         return
 
     def database_forwards(self, app_label, schema_editor, from_state, to_state):
-        if schema_editor.connection.vendor in {"microsoft", "sqlite"}:
+        if schema_editor.connection.vendor in {"microsoft", "postgresql", "sqlite"}:
             change_composite_foreign_key(schema_editor, self, reverse=False)
             return
         snapshot = self._inspect(schema_editor)
@@ -559,7 +559,7 @@ class AddCompositeForeignKey(Operation):
             )
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
-        if schema_editor.connection.vendor in {"microsoft", "sqlite"}:
+        if schema_editor.connection.vendor in {"microsoft", "postgresql", "sqlite"}:
             change_composite_foreign_key(schema_editor, self, reverse=True)
             return
         snapshot = self._inspect(schema_editor)

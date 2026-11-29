@@ -4,7 +4,46 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .models import Permission, Role
+
 User = get_user_model()
+
+
+class AdminAccountSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    profile = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ("id", "username", "full_name", "email", "is_active", "is_staff", "is_superuser", "date_joined", "profile")
+
+    def get_full_name(self, user):
+        profile = getattr(user, "lab_profile", None)
+        return user.get_full_name() or (profile.full_name if profile else "") or user.get_username()
+
+    def get_profile(self, user):
+        profile = getattr(user, "lab_profile", None)
+        if profile is None:
+            return None
+        return {
+            "role_id": profile.role_id,
+            "role_name": profile.role.name,
+            "full_name": profile.full_name,
+        }
+
+
+class RolePermissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Permission
+        fields = ("code", "name", "module")
+
+
+class AssignableRoleSerializer(serializers.ModelSerializer):
+    permissions = RolePermissionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Role
+        fields = ("id", "name", "permissions")
 
 
 class LabTokenObtainPairSerializer(TokenObtainPairSerializer):
