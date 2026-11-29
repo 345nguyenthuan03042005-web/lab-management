@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import BasePermission
 
 from .models import OneTimeCode
-from .otp import consume_code, issue_code
+from .otp import OtpDeliveryUnavailable, consume_code, issue_code
 from .serializers import (
     AdminAccountSerializer,
     AssignableRoleSerializer,
@@ -228,7 +228,7 @@ class PasswordResetRequestView(APIView):
         if user:
             try:
                 issue_code(email, OneTimeCode.Purpose.PASSWORD_RESET, {"user_id": user.pk})
-            except ValidationError:
+            except (ValidationError, OtpDeliveryUnavailable):
                 pass
         return Response({"detail": "Nếu email tồn tại, mã đặt lại mật khẩu đã được gửi."})
 

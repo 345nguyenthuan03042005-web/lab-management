@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 import secrets
 from datetime import timedelta
 
@@ -7,13 +8,20 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 
 from .models import OneTimeCode
 
 CODE_TTL_MINUTES = 1
 MAX_ATTEMPTS = 5
 RESEND_WAIT_SECONDS = 60
+logger = logging.getLogger(__name__)
+
+
+class OtpDeliveryUnavailable(APIException):
+    status_code = 503
+    default_detail = "Hiện chưa thể gửi email OTP. Vui lòng thử lại sau hoặc liên hệ quản trị viên."
+    default_code = "otp_delivery_unavailable"
 
 
 def _hash_code(code):
@@ -41,16 +49,27 @@ def issue_code(email, purpose, payload=None):
         OneTimeCode.Purpose.EMAIL_CHANGE: "Mã xác nhận đổi email LabSpace",
     }[purpose]
     try:
-        send_mail(
+        sent = send_mail(
             subject,
             f"Mã xác thực của bạn là: {raw_code}\nMã có hiệu lực trong {CODE_TTL_MINUTES} phút và chỉ sử dụng một lần.\n\nNếu bạn không yêu cầu mã này, hãy bỏ qua email.",
             settings.DEFAULT_FROM_EMAIL,
             [email],
             fail_silently=False,
         )
-    except Exception:
+    except Exception as error:
         record.delete()
-        raise
+        if not isinstance(error, (OSError, ValueError)):
+            raise
+        logger.warning(
+            "OTP mail delivery failed for %s (%s, SMTP status %s).",
+            purpose, type(error).__name__, getattr(error, "smtp_code", "unknown"),
+        )
+        raise OtpDeliveryUnavailable() from None
+
+    if not sent:
+        record.delete()
+        logger.warning("The mail backend did not send the OTP for %s.", purpose)
+        raise OtpDeliveryUnavailable()
 
 
 def consume_code(email, purpose, raw_code, *, expected_payload=None):
